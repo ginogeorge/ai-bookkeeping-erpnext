@@ -6,7 +6,7 @@ A template for running real double-entry books for several small companies with 
 
 It is the open, generic version of the system I use for my own small companies. The full story, with what worked and what broke, is in the write-up: **[How I Run the Books for Several Small Companies with ERPNext and AI Agents](https://ginojohn.com/ai-bookkeeping-erpnext)**.
 
-> Not tax, legal or financial advice. This is a reference for building your own process; have your accountant review how you book things.
+> For general information only, not tax, legal, accounting or financial advice. All companies and numbers are made-up examples. See [Use at your own risk](#use-at-your-own-risk).
 
 ```mermaid
 flowchart LR
@@ -70,6 +70,13 @@ More in [docs/guardrails.md](docs/guardrails.md).
 ## Status
 
 A reference template, not a drop-in product. The local JSON ledger stands in for ERPNext so the whole gate runs and is tested anywhere; `books/erpnext.py` shows the real calls. Swap in your own bank feed, database and ERP client.
+
+## Use at your own risk
+
+- This is sample code for learning and as a starting point. It comes with no warranty of any kind; see [LICENSE](LICENSE).
+- It is not accounting, tax, legal or financial advice. All companies, accounts and numbers in it are made-up examples.
+- Check your setup with a licensed CPA before you post real entries to a real ledger, and keep your own backups.
+- These are my own views, not those of any employer or client.
 
 ## About
 
