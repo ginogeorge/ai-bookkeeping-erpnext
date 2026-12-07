@@ -1,0 +1,22 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: books engine, audit, reconcile, poster, calendar, summary
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: agent hooks
+        run: python -m unittest discover -s agents/books-ops/tests -p "test_*.py" -v
+      - name: demo month
+        run: python examples/demo.py
+      - name: privacy scan
+        run: python tools/privacy_scan.py --quiet .

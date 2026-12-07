@@ -1,0 +1,34 @@
+[
+  {
+    "key": "A-CHK",
+    "company": "Company A",
+    "abbr": "A",
+    "ledger_account": "Checking - A",
+    "cost_center": "Main - A",
+    "type": "bank"
+  },
+  {
+    "key": "A-SAV",
+    "company": "Company A",
+    "abbr": "A",
+    "ledger_account": "Savings - A",
+    "cost_center": "Main - A",
+    "type": "bank"
+  },
+  {
+    "key": "A-CARD",
+    "company": "Company A",
+    "abbr": "A",
+    "ledger_account": "Credit Card - A",
+    "cost_center": "Unit 1 - A",
+    "type": "card"
+  },
+  {
+    "key": "B-CHK",
+    "company": "Company B",
+    "abbr": "B",
+    "ledger_account": "Checking - B",
+    "cost_center": "Main - B",
+    "type": "bank"
+  }
+]

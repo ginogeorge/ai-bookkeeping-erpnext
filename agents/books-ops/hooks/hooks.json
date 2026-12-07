@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__erp__insert_doc|mcp__erp__submit_doc|mcp__erp__cancel_doc|mcp__db__write_query|mcp__mail__send_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/books_gate.py\" 2>/dev/null || python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/books_gate.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

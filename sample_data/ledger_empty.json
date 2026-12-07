@@ -1,0 +1,54 @@
+{
+  "accounts": [
+    {
+      "name": "Checking - A"
+    },
+    {
+      "name": "Savings - A"
+    },
+    {
+      "name": "Credit Card - A"
+    },
+    {
+      "name": "Rental Income - A"
+    },
+    {
+      "name": "Software - A"
+    },
+    {
+      "name": "Repairs - A"
+    },
+    {
+      "name": "Bank Fees - A"
+    },
+    {
+      "name": "Insurance - A"
+    },
+    {
+      "name": "Other Expenses - A"
+    },
+    {
+      "name": "Suspense - A"
+    },
+    {
+      "name": "Transfers in Transit - A"
+    },
+    {
+      "name": "Checking - B"
+    },
+    {
+      "name": "Rent Income - B"
+    },
+    {
+      "name": "Repairs - B"
+    },
+    {
+      "name": "Suspense - B"
+    },
+    {
+      "name": "Transfers in Transit - B"
+    }
+  ],
+  "entries": [],
+  "locks": {}
+}

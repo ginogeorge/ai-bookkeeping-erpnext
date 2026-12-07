@@ -1,0 +1,22 @@
+[
+  {
+    "key": "A-CHK",
+    "balance": "6450.00",
+    "type": "bank"
+  },
+  {
+    "key": "A-SAV",
+    "balance": "2500.00",
+    "type": "bank"
+  },
+  {
+    "key": "A-CARD",
+    "balance": "-620.00",
+    "type": "card"
+  },
+  {
+    "key": "B-CHK",
+    "balance": "4575.00",
+    "type": "bank"
+  }
+]

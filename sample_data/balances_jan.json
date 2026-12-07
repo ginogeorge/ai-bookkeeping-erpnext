@@ -1,0 +1,26 @@
+[
+  {
+    "ledger_account": "Checking - A",
+    "opening": "5000.00",
+    "statement_closing": "6450.00"
+  },
+  {
+    "ledger_account": "Savings - A",
+    "opening": "2000.00",
+    "statement_closing": "2500.00"
+  },
+  {
+    "ledger_account": "Credit Card - A",
+    "opening": "-800.00",
+    "statement_closing": "-620.00"
+  },
+  {
+    "ledger_account": "Checking - B",
+    "opening": "3000.00",
+    "aggregator_balance": "4575.00",
+    "pending": [
+      "-25.00"
+    ],
+    "after_period": []
+  }
+]

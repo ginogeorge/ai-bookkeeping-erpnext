@@ -1,0 +1,138 @@
+[
+  {
+    "id": "txn-a01",
+    "date": "2026-01-02",
+    "amount": "1500.00",
+    "account": "A-CHK",
+    "description": "SAMPLE RENTAL PLATFORM PAYOUT",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a02",
+    "date": "2026-01-05",
+    "amount": "-45.00",
+    "account": "A-CHK",
+    "description": "SAMPLE SOFTWARE CO MONTHLY",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a03",
+    "date": "2026-01-06",
+    "amount": "-500.00",
+    "account": "A-CHK",
+    "description": "ONLINE TRANSFER TO SAVINGS",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a04",
+    "date": "2026-01-07",
+    "amount": "500.00",
+    "account": "A-SAV",
+    "description": "ONLINE TRANSFER FROM CHECKING",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a05",
+    "date": "2026-01-10",
+    "amount": "-120.00",
+    "account": "A-CARD",
+    "description": "SAMPLE HARDWARE STORE",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a06",
+    "date": "2026-01-14",
+    "amount": "-300.00",
+    "account": "A-CHK",
+    "description": "CARD AUTOPAY PAYMENT",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a07",
+    "date": "2026-01-12",
+    "amount": "300.00",
+    "account": "A-CARD",
+    "description": "AUTOPAY PAYMENT THANK YOU",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a08",
+    "date": "2026-01-15",
+    "amount": "-15.00",
+    "account": "A-CHK",
+    "description": "MONTHLY SERVICE FEE",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a09",
+    "date": "2026-01-20",
+    "amount": "-80.00",
+    "account": "A-CHK",
+    "description": "UNKNOWN VENDOR 0042",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a10",
+    "date": "2026-01-21",
+    "amount": "-60.00",
+    "account": "A-CHK",
+    "description": "SAMPLE INSURANCE PREMIUM",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a11",
+    "date": "2026-01-22",
+    "amount": "-250.00",
+    "account": "A-CHK",
+    "description": "ONLINE TRANSFER TO SAVINGS",
+    "status": "posted"
+  },
+  {
+    "id": "txn-a12",
+    "date": "2026-01-23",
+    "amount": "1200.00",
+    "account": "A-CHK",
+    "description": "SAMPLE RENTAL PLATFORM PAYOUT",
+    "status": "posted"
+  },
+  {
+    "id": "txn-b01",
+    "date": "2026-01-03",
+    "amount": "2000.00",
+    "account": "B-CHK",
+    "description": "TENANT RENT PAYMENT",
+    "status": "posted"
+  },
+  {
+    "id": "txn-b02",
+    "date": "2026-01-08",
+    "amount": "-400.00",
+    "account": "B-CHK",
+    "description": "SAMPLE PLUMBING REPAIR",
+    "status": "posted"
+  },
+  {
+    "id": "txn-b03",
+    "date": "2026-01-16",
+    "amount": "-100.00",
+    "account": "B-CHK",
+    "description": "ONLINE TRANSFER",
+    "status": "posted"
+  },
+  {
+    "id": "txn-b04",
+    "date": "2026-01-17",
+    "amount": "100.00",
+    "account": "B-CHK",
+    "description": "ONLINE TRANSFER RETURN",
+    "status": "posted"
+  },
+  {
+    "id": "txn-b05",
+    "date": "2026-01-30",
+    "amount": "-25.00",
+    "account": "B-CHK",
+    "description": "SAMPLE UTILITY CO",
+    "status": "pending"
+  }
+]

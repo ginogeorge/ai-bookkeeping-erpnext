@@ -1,0 +1,18 @@
+{
+  "name": "books-ops",
+  "version": "0.1.0",
+  "description": "Operations plugin for AI-assisted double-entry bookkeeping in ERPNext: one shared rulebook (conventions), a monthly close, a Monday summary, a month-by-month backfill, and eight agents with separate powers - data-puller, bookkeeper, auditor, reconciler, controller, poster (the only writer: backup, dry run, the owner's yes, post, read back), cfo and tax-liaison. A PreToolUse hook denies ledger writes, rule approvals and e-mail unless the gate files are in place.",
+  "author": {
+    "name": "Gino John"
+  },
+  "keywords": [
+    "bookkeeping",
+    "erpnext",
+    "double-entry",
+    "month-end-close",
+    "claude-code-plugin",
+    "agents",
+    "hooks",
+    "approval-gates"
+  ]
+}

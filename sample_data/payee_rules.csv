@@ -1,0 +1,12 @@
+id,company,match_text,direction,category,account,cost_center,priority,status,note
+1,Company A,TRANSFER,any,TRANSFER,,,5,approved,own-account transfers rank ahead of income rules
+2,Company A,AUTOPAY,any,TRANSFER,,,5,approved,card payment from checking
+3,Company A,RENTAL PLATFORM PAYOUT,in,INCOME,Rental Income - A,Unit 1 - A,10,approved,payouts are net of platform fees
+4,Company A,SOFTWARE CO,out,SOFTWARE,Software - A,Main - A,20,approved,
+5,Company A,HARDWARE STORE,out,REPAIRS,Repairs - A,@acct,20,approved,@acct = the card's own cost center
+6,Company A,MONTHLY SERVICE FEE,out,BANKFEE,Bank Fees - A,Main - A,20,approved,
+7,Company A,INSURANCE PREMIUM,out,INSURANCE,Insurance - A,Main - A,20,draft,proposed by the bookkeeper; owner has not approved yet
+8,Company A,OLD VENDOR,out,OTHER_EXPENSE,Other Expenses - A,,30,retired,kept for history; never matches
+11,Company B,TRANSFER,any,TRANSFER,,,5,approved,
+12,Company B,RENT PAYMENT,in,RENT_INCOME,Rent Income - B,Main - B,10,approved,
+13,Company B,REPAIR,out,REPAIRS,Repairs - B,Main - B,20,approved,
