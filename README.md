@@ -1,6 +1,6 @@
 # AI Bookkeeping for ERPNext
 
-[![tests](https://github.com/ginogeorge/ai-bookkeeping-erpnext/actions/workflows/tests.yml/badge.svg)](https://github.com/ginogeorge/ai-bookkeeping-erpnext/actions/workflows/tests.yml) ![license](https://img.shields.io/badge/license-MIT-blue)
+[![tests](https://github.com/ginogeorge/ai-bookkeeping-erpnext/actions/workflows/tests.yml/badge.svg)](https://github.com/ginogeorge/ai-bookkeeping-erpnext/actions/workflows/tests.yml) ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue) ![commercial license](https://img.shields.io/badge/commercial%20license-available-green)
 
 A template for running real double-entry books for several small companies with [ERPNext](https://erpnext.com) and AI agents: a bank feed, payee rules, transfer pairing, separation of duties, an independent audit, reconciliation to the cent, a gated poster that is idempotent by bank transaction id, a month-end close calendar, period locks and a Monday CFO summary. AI prepares; a person approves anything that touches the ledger.
 
@@ -82,4 +82,11 @@ A reference template, not a drop-in product. The local JSON ledger stands in for
 
 Built by **Gino John**: program and operations leader who designs AI automation for real businesses. [ginojohn.com](https://ginojohn.com) · [Get in touch](https://ginojohn.com/contact)
 
-Licensed under the [MIT License](LICENSE).
+## License
+
+Dual licensed:
+
+- **Free** for personal use, study, research, hobby projects and noncommercial organizations, under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+- **Commercial use** (inside a business, as a paid or hosted service, in client work, or resold) needs a commercial license from me. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) or [get in touch](https://ginojohn.com/contact).
+
+Versions up to and including commit `f39bcc5` (2026-12-07) were released under the MIT License, and copies of those versions keep MIT terms.
