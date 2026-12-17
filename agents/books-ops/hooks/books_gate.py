@@ -22,6 +22,9 @@ What it denies
       hook cannot see the stored status of the row, so it assumes the worst.
       Inserting a draft rule is allowed.
   (d) mcp__mail__send_message: always. Books never e-mail; the owner sends.
+  (e) mcp__bankfeed__*: anything that isn't a plain read (list, get, check,
+      search) or the connector's own sign-in. A feed connector such as Era
+      Context can also change categories, rules, connections and billing.
 
 Fail closed: a gated call whose input cannot be parsed is denied. A non-gated
 call with garbage input is allowed. Stdin that is not JSON at all is denied
@@ -50,6 +53,8 @@ from pathlib import Path
 ERP_WRITE = re.compile(r"(^|__)erp__(insert|submit|cancel)_doc$")
 DB_WRITE = re.compile(r"(^|__)db__write_query$")
 MAIL_SEND = re.compile(r"(^|__)mail__send_message$")
+FEED_TOOL = re.compile(r"(^|__)bankfeed__")
+FEED_READ = re.compile(r"__(?:(?:list|get|check|search)(?:_[a-z0-9]+)+|authenticate|complete_authentication)$")
 SHELL_TOOLS = ("Bash", "PowerShell")
 
 POSTER_CALL = re.compile(r"(?:-m\s+books\.poster\b|books[\\/]poster\.py\b)(?P<rest>[^;&|\n]*)")
@@ -222,6 +227,9 @@ def check(payload):
     if MAIL_SEND.search(name):
         _gated[0] = True
         raise Deny("books never e-mail; the owner sends. Draft the text in a file instead.")
+    if FEED_TOOL.search(name) and not FEED_READ.search(name):
+        _gated[0] = True
+        raise Deny("the bank feed is read-only here: only list, get, check and search tools are allowed")
     is_shell = name in SHELL_TOOLS
     is_erp = ERP_WRITE.search(name) is not None
     is_db = DB_WRITE.search(name) is not None
@@ -283,7 +291,8 @@ def main():
     except Exception:
         name = salvage_name(raw)
         gated = (MAIL_SEND.search(name) or ERP_WRITE.search(name) or DB_WRITE.search(name)
-                 or name in SHELL_TOOLS)
+                 or name in SHELL_TOOLS
+                 or (FEED_TOOL.search(name) and not FEED_READ.search(name)))
         if gated:
             print(deny_json("could not parse the hook input for a gated tool (failing closed)"))
     return 0

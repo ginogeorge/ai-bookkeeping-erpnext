@@ -1,11 +1,11 @@
 # books-ops
 
-A Claude Code plugin for **AI-assisted double-entry bookkeeping in ERPNext**. It is a generic, public template inspired by a private production system. Company names, tool names and numbers are placeholders: "Company A" is a holding company, "Company B" is a rental LLC, "the owner" is the person who decides, "the bank-feed aggregator" supplies bank and card lines, and "the ERP" holds the ledger. Every amount in this repo is an invented sample.
+A Claude Code plugin for **AI-assisted double-entry bookkeeping in ERPNext**. It is a generic, public template inspired by a private production system. Company names and numbers are placeholders: "Company A" is a holding company, "Company B" is a rental LLC, "the owner" is the person who decides, "the bank-feed aggregator" supplies bank and card lines (I use Era Context), and "the ERP" holds the ledger (ERPNext). See [docs/tools.md](../../docs/tools.md) for the tools and alternatives. Every amount in this repo is an invented sample.
 
 ```
 books-ops/
   .claude-plugin/plugin.json
-  skills/      conventions, monthly-close, weekly-summary, backfill
+  skills/      setup, conventions, monthly-close, weekly-summary, backfill
   agents/      data-puller, bookkeeper, auditor, reconciler, controller,
                poster, cfo, tax-liaison
   hooks/       hooks.json, books_gate.py (deny)
@@ -20,7 +20,7 @@ Eight agents, each with its own tool list. The list is the power: an agent that 
 
 | Agent | May | May not | Tools |
 |---|---|---|---|
-| **data-puller** | Pull posted lines and balances into files; mask long digit runs | Write to the ledger, rules or anywhere else; include pending lines | feed read tools (`mcp__bankfeed__list_transactions`, `list_accounts`, `get_balances`), Read, Write, Glob, Grep |
+| **data-puller** | Pull posted lines and balances into files; mask long digit runs | Write to the ledger, rules or anywhere else; include pending lines | feed read tools (`mcp__bankfeed__list_transactions`, `list_accounts`, `get_balances`, or the Era Context names), Read, Write, Glob, Grep |
 | **bookkeeper** | Run the engine, pair transfers, write rows, the review list, draft entries; suggest rules as drafts | Insert, approve or retire a rule; post | Read, Write, Grep, Glob, Bash, `mcp__db__read_query` |
 | **auditor** | Recompute cold from source, run `books.audit`, spot-check 5 entries: PASS or FAIL | See the preparer's reasoning; touch a database or the network; fix anything | Read, Grep, Glob, Bash |
 | **reconciler** | Tie accounts to statements; list every difference with candidate causes | Adjust an entry; suggest a plug | Read, Write, Grep, Glob, Bash, `mcp__erp__get_list`, `mcp__db__read_query` |
@@ -49,6 +49,7 @@ Nothing reaches the ledger without all of these, in order:
 - any `mcp__erp__insert_doc`, `submit_doc` or `cancel_doc` without an `approval` field that points to such a file.
 - a payee-rule change (approve, retire, update, delete, or insert an approved row) without the end-of-line marker `-- owner-approved:YYYY-MM-DD`. The marker sits at the **end** of the line because some database tools silently skip a statement that starts with a comment.
 - every `mcp__mail__send_message`. Books never e-mail; the owner sends.
+- every `mcp__bankfeed__*` tool that is not a list, get, check or search tool, or the connector's sign-in. A feed such as Era Context can also change categories, rules and connections.
 
 It fails **closed**: a gated call it cannot parse is denied. Other calls pass silently.
 
@@ -58,6 +59,7 @@ An honest limit: the hook proves the approval *file* exists and matches the dry 
 
 | Skill | Use it for |
 |---|---|
+| `setup` | Start here: eleven questions, one at a time, then your starter folder and plan |
 | `conventions` | The shared rulebook. Load first in every task |
 | `monthly-close` | Five-business-day close per company; any FAIL or REJECT stops it |
 | `weekly-summary` | The Monday seven-line block, read-only, delivered inside one morning digest |
@@ -79,12 +81,13 @@ An honest limit: the hook proves the approval *file* exists and matches the dry 
    ```
 
    Or add the repo as a marketplace (`/plugin marketplace add <path-or-url>`) and install `books-ops` from it, if you add a marketplace manifest.
-4. Check that `/agents` lists eight agents, `/skills` lists four skills, and `/hooks` shows one PreToolUse hook.
+4. Check that `/agents` lists eight agents, `/skills` lists five skills, and `/hooks` shows two PreToolUse entries.
 5. **Prove the gate with a real tool call**, not only the unit tests: ask the session to run `python -m books.poster post` without an approval file and confirm it is denied. A hook that times out fails open, so keep it fast and test it live.
 
 ## Adapt it
 
-- Replace the placeholder tool names (`mcp__bankfeed__*`, `mcp__erp__*`, `mcp__db__*`, `mcp__mail__*`) in `agents/*.md` and in the `matcher` of `hooks/hooks.json` with the names your connectors expose. Keep the gate's patterns in `hooks/books_gate.py` in step.
+- Copy `examples/mcp.example.json` to `.mcp.json` to connect Era Context as `bankfeed`. The data-puller already lists its read tools.
+- Replace the other placeholder tool names (`mcp__erp__*`, `mcp__db__*`, `mcp__mail__*`) in `agents/*.md` and in the `matcher` of `hooks/hooks.json` with the names your connectors expose. Keep the gate's patterns in `hooks/books_gate.py` in step.
 - Create the `payee_rules` table: `id, company, match_text, direction (in|out|any), category, account, cost_center, priority, status (draft|approved|retired), note`.
 - Keep your own account map (aggregator account to ledger account alias) outside the repo.
 

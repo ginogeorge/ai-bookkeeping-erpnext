@@ -1,5 +1,7 @@
 # Architecture
 
+In my setup the bank-feed aggregator is Era Context, the ERP is ERPNext and the agents run in Claude Code. [tools.md](tools.md) lists alternatives.
+
 ```
  bank-feed aggregator ──(daily pull, posted lines, masked)──> files (lines.json, balances.json)
         │                                                           │

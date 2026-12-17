@@ -25,7 +25,7 @@ import argparse
 import json
 import sys
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 ZERO = Decimal("0.00")
@@ -95,7 +95,12 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     load = lambda p: json.loads(p.read_text(encoding="utf-8"))
     entries = load(a.ledger)["entries"] if a.ledger else load(a.entries)
-    rows = reconcile(entries, load(a.balances))
+    try:
+        rows = reconcile(entries, load(a.balances))
+    except InvalidOperation:
+        print(f"NOT RUN: {a.balances} has a balance that isn't a number. Fill in every opening and closing balance.",
+              file=sys.stderr)
+        return 2
     for r in rows:
         extra = f" difference {r['difference']}" if r["status"] == "DIFF" else ""
         print(f"{r['status']:6} {r['account']}{extra}")

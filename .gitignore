@@ -25,3 +25,12 @@ ledger*.json
 !sample_data/ledger_empty.json
 bank_export*.json
 statements/
+
+# your own books and connections (never publish these)
+my-books/
+.mcp.json
+lines.json
+bank*.csv
+rows.json
+entries.json
+review.json

@@ -80,6 +80,24 @@ class GateCase(unittest.TestCase):
         self.assertEqual(run(payload), (0, ""))
 
 
+class BankFeed(GateCase):
+    def feed(self, tool):
+        return {"tool_name": f"mcp__bankfeed__{tool}", "tool_input": {}}
+
+    def test_reads_and_sign_in_pass(self):
+        for t in ("transactions__list_transactions", "accounts__check_account_balance", "list_accounts",
+                  "insights__get_cash_flow", "authenticate", "complete_authentication"):
+            self.assertEqual(run(self.feed(t)), (0, ""), t)
+
+    def test_anything_else_is_denied(self):
+        for t in ("transactions__update_transactions", "transactions__manage_automation_rules",
+                  "connections__disconnect_institution", "billing__upgrade", "list", "get__delete_all"):
+            self.assertDenied(self.feed(t), "read-only")
+
+    def test_powershell_is_gated_too(self):
+        self.assertDenied({"tool_name": "PowerShell", "tool_input": {"command": self.post_cmd(approval=False)}})
+
+
 class PosterGate(GateCase):
     def test_read_calls_are_allowed(self):
         self.assertAllowed({"tool_name": "mcp__erp__get_list", "tool_input": {"doctype": "Account"}})
