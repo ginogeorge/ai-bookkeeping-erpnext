@@ -16,15 +16,24 @@ Checks (each finding names the entry or source id):
     ACCOUNT_DRIFT    per own account, entry movement != source movement
     TRANSIT_OPEN     a transit account does not net to zero
 
+Receipt: every CLI run writes `audit.json` next to the entries file (or to
+--receipt): PASS or FAIL, the number of findings and the fingerprint of the
+exact entries it checked. The poster refuses to post without a PASS receipt
+whose fingerprint matches the batch, so an audit that never ran, failed, or
+checked a different version of the entries cannot look like one that passed.
+A FAIL run overwrites an older PASS receipt.
+
 CLI (exit 0 = PASS, 1 = FAIL):
-    python -m books.audit --source lines.json --entries entries.json --accounts accounts.json [--review review.json]
+    python -m books.audit --source lines.json --entries entries.json --accounts accounts.json [--review review.json] [--receipt audit.json]
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from collections import defaultdict
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -33,6 +42,24 @@ ZERO = Decimal("0.00")
 
 def _d(x) -> Decimal:
     return Decimal(str(x)).quantize(Decimal("0.01"))
+
+
+def entries_hash(entries: list[dict]) -> str:
+    """Fingerprint of a set of entries, order-independent.
+
+    Kept here on purpose instead of importing it, so the audit depends on no
+    other books module. It must give the same value as poster.batch_hash for
+    the same entries; a test checks that.
+    """
+    canon = json.dumps(sorted(entries, key=lambda e: e["cheque_no"]), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canon.encode()).hexdigest()[:16]
+
+
+def receipt(entries: list[dict], findings: list[str]) -> dict:
+    """The record the poster checks before it posts."""
+    return {"result": "PASS" if not findings else "FAIL", "findings": len(findings),
+            "entries_hash": entries_hash(entries), "entries": len(entries),
+            "auditor": "books.audit", "audited_at": datetime.now().isoformat(timespec="seconds")}
 
 
 def audit(source: list[dict], entries: list[dict], accounts: list[dict],
@@ -112,13 +139,18 @@ def main(argv=None) -> int:
     ap.add_argument("--entries", required=True, type=Path)
     ap.add_argument("--accounts", required=True, type=Path)
     ap.add_argument("--review", type=Path, help="review list from the preparer (ids only are used)")
+    ap.add_argument("--receipt", type=Path, help="where to write the receipt (default: audit.json next to --entries)")
     a = ap.parse_args(argv)
     load = lambda p: json.loads(p.read_text(encoding="utf-8"))
     review_ids = {r["id"] for r in load(a.review)} if a.review else set()
-    findings = audit(load(a.source), load(a.entries), load(a.accounts), review_ids)
+    entries = load(a.entries)
+    findings = audit(load(a.source), entries, load(a.accounts), review_ids)
     for f in findings:
         print(f)
-    print("PASS" if not findings else f"FAIL ({len(findings)} findings)")
+    rec = receipt(entries, findings)
+    out = a.receipt or a.entries.parent / "audit.json"
+    out.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+    print(("PASS" if not findings else f"FAIL ({len(findings)} findings)") + f"; receipt {out} (entries {rec['entries_hash']})")
     return 0 if not findings else 1
 
 

@@ -6,6 +6,8 @@ API; swap it in behind the same three methods.
 
 Rules enforced in code, not in a prompt:
   * No post without a backup taken for this batch.
+  * No post without the auditor's PASS receipt (audit.json) for these exact
+    entries: an audit that never ran, failed, or checked other entries is refused.
   * No post without an approval file that names that backup and the exact
     batch hash shown in the dry run. A different batch needs a new approval.
   * Idempotent: cheque_no = bank transaction id. Re-running a posted batch
@@ -18,7 +20,7 @@ Rules enforced in code, not in a prompt:
 
 CLI:
     python -m books.poster dry-run --entries E.json --ledger L.json --backup-dir backups
-    python -m books.poster post    --entries E.json --ledger L.json --approval approval.json
+    python -m books.poster post    --entries E.json --ledger L.json --approval approval.json [--audit audit.json]
     python -m books.poster lock    --ledger L.json --company "Company A" --through 2026-01-31 --approval approval.json
 """
 from __future__ import annotations
@@ -117,10 +119,26 @@ def _check_approval(approval_path: Path, expected_hash: str | None) -> dict:
     return appr
 
 
-def post(entries: list[dict], ledger: LocalLedger, approval_path: Path) -> dict:
+def _check_audit(audit_path: Path, entries: list[dict]) -> dict:
+    if audit_path is None or not Path(audit_path).is_file():
+        raise GateError("no audit receipt: run books.audit on these entries first (it writes audit.json)")
+    try:
+        rec = json.loads(Path(audit_path).read_text(encoding="utf-8"))
+    except ValueError:
+        raise GateError("the audit receipt is not readable JSON")
+    if not isinstance(rec, dict) or rec.get("result") != "PASS":
+        raise GateError("the audit did not pass: fix the findings and audit again")
+    if rec.get("entries_hash") != batch_hash(entries):
+        raise GateError("the audit receipt is for different entries: audit these exact entries again")
+    return rec
+
+
+def post(entries: list[dict], ledger: LocalLedger, approval_path: Path, audit_path: Path | None = None) -> dict:
+    """audit_path defaults to nothing: a caller that does not name a receipt is refused."""
     report = dry_run(entries, ledger)
     if report["problems"]:
         raise GateError("dry run has problems: " + "; ".join(report["problems"]))
+    _check_audit(audit_path, entries)
     _check_approval(approval_path, report["batch_hash"])
     data = ledger.read()
     split = skip_posted(entries, data["entries"])
@@ -177,6 +195,7 @@ def main(argv=None) -> int:
     p.add_argument("--entries", required=True, type=Path)
     p.add_argument("--ledger", required=True, type=Path)
     p.add_argument("--approval", type=Path)
+    p.add_argument("--audit", type=Path, help="audit receipt (default: audit.json next to --entries)")
     l = sub.add_parser("lock")
     l.add_argument("--ledger", required=True, type=Path)
     l.add_argument("--company", required=True)
@@ -200,7 +219,7 @@ def main(argv=None) -> int:
             return 1 if report["problems"] else 0
         if a.cmd == "post":
             entries = json.loads(a.entries.read_text(encoding="utf-8"))
-            res = post(entries, ledger, a.approval)
+            res = post(entries, ledger, a.approval, a.audit or a.entries.parent / "audit.json")
             print(json.dumps(res, indent=2))
             return 0 if res["readback"]["ok"] else 1
         lock_month(ledger, a.company, a.through, a.approval)

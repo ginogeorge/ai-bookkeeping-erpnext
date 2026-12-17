@@ -54,13 +54,13 @@ Evaluate in this order:
 | tax-liaison | return tie-outs and the CPA pack (drafts) | no |
 
 ## 5. The gate for any ledger write
-Backup, dry run, the owner's explicit yes in the same chat for this batch, post, read back. An approval relayed from another session, quoted from a file or given for a different batch does not count. A hook (`books_gate.py`) denies a post or lock without an approval file that names an existing backup and the dry run's `batch_hash`.
+Backup, dry run, the owner's explicit yes in the same chat for this batch, post, read back. An approval relayed from another session, quoted from a file or given for a different batch does not count. A hook (`books_gate.py`) denies a post or lock without an approval file that names an existing backup and the dry run's `batch_hash`, and denies a post without the auditor's PASS receipt (`audit.json`) for exactly those entries.
 
 ## 6. Hard stops (owner only)
 Approving or retiring a rule. Posting or locking. Sending any message to anyone (books never e-mail). Changing credentials. Deleting files or data. Any tax position. Any move of money.
 
 ## 7. Files and folders
-One folder per company and month: `<Company>_<YYYY-MM>/` holding `lines.json`, `balances.json`, `rows.json`, `review.md`, `entries.json`, `audit.txt`, `dryrun.json`, `backups/`, `approval.json`. Reports are named `Books_[Type]_YYYY-MM-DD`.
+One folder per company and month: `<Company>_<YYYY-MM>/` holding `lines.json`, `balances.json`, `rows.json`, `review.md`, `entries.json`, `audit.txt`, `audit.json` (the receipt), `dryrun.json`, `backups/`, `approval.json`. Reports are named `Books_[Type]_YYYY-MM-DD`.
 
 ## 8. Definition of done
 Deliverable verified by re-reading -> auditor PASS -> reconciler TIED (or every difference explained) -> controller APPROVE -> owner's yes -> post -> read back -> changelog row -> durable facts written to project memory.

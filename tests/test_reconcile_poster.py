@@ -7,7 +7,7 @@ from pathlib import Path
 
 from helpers import SAMPLE, load, sample
 
-from books import engine, poster, reconcile
+from books import audit, engine, poster, reconcile
 
 
 def month_entries():
@@ -64,6 +64,11 @@ class Gate(unittest.TestCase):
         shutil.copy(SAMPLE / "ledger_empty.json", self.dir / "ledger.json")
         self.ledger = poster.LocalLedger(self.dir / "ledger.json")
         self.entries, _ = month_entries()
+        self.receipt = self.dir / "audit.json"
+        self.write_receipt(self.entries)
+
+    def write_receipt(self, entries, findings=()):
+        self.receipt.write_text(json.dumps(audit.receipt(entries, list(findings))), encoding="utf-8")
 
     def tearDown(self):
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -88,35 +93,79 @@ class Gate(unittest.TestCase):
     def test_no_approval_refused(self):
         self.ready()
         with self.assertRaises(poster.GateError):
-            poster.post(self.entries, self.ledger, self.dir / "missing.json")
+            poster.post(self.entries, self.ledger, self.dir / "missing.json", self.receipt)
 
     def test_approval_without_backup_refused(self):
         _, rep = self.ready()
         with self.assertRaises(poster.GateError):
-            poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], self.dir / "nope.json"))
+            poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], self.dir / "nope.json"), self.receipt)
 
     def test_approval_for_other_batch_refused(self):
         backup, _ = self.ready()
         with self.assertRaises(poster.GateError):
-            poster.post(self.entries, self.ledger, self.approve("not-this-batch", backup))
+            poster.post(self.entries, self.ledger, self.approve("not-this-batch", backup), self.receipt)
 
     def test_only_owner_approves(self):
         backup, rep = self.ready()
         with self.assertRaises(poster.GateError):
-            poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup, who="assistant"))
+            poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup, who="assistant"), self.receipt)
+
+    def test_no_audit_receipt_refused(self):
+        backup, rep = self.ready()
+        with self.assertRaisesRegex(poster.GateError, "no audit receipt"):
+            poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup), self.dir / "never_audited.json")
+        self.assertEqual(self.ledger.read()["entries"], [])
+
+    def test_failed_audit_refused(self):
+        backup, rep = self.ready()
+        self.write_receipt(self.entries, ["UNBALANCED sample"])
+        with self.assertRaisesRegex(poster.GateError, "did not pass"):
+            poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup), self.receipt)
+
+    def test_audit_of_other_entries_refused(self):
+        backup, rep = self.ready()
+        self.write_receipt(self.entries[:-1])  # audited before the last entry was added
+        with self.assertRaisesRegex(poster.GateError, "different entries"):
+            poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup), self.receipt)
+
+    def test_caller_naming_no_receipt_refused(self):
+        backup, rep = self.ready()
+        with self.assertRaisesRegex(poster.GateError, "no audit receipt"):
+            poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup))
+
+    def test_audit_and_poster_fingerprints_agree(self):
+        self.assertEqual(audit.entries_hash(self.entries), poster.batch_hash(self.entries))
+
+    def test_audit_cli_writes_receipt_and_fail_replaces_pass(self):
+        src, ent, acc, rev = (self.dir / n for n in ("lines.json", "entries.json", "accounts.json", "review.json"))
+        _, review = month_entries()
+        lines, _, accounts = sample()
+        src.write_text(json.dumps(lines))
+        ent.write_text(json.dumps(self.entries))
+        acc.write_text(json.dumps(accounts))
+        rev.write_text(json.dumps(review))
+        args = ["--source", str(src), "--entries", str(ent), "--accounts", str(acc), "--review", str(rev)]
+        self.assertEqual(audit.main(args), 0)
+        rec = json.loads(self.receipt.read_text())
+        self.assertEqual((rec["result"], rec["entries_hash"]), ("PASS", poster.batch_hash(self.entries)))
+        broken = json.loads(json.dumps(self.entries))
+        broken[0]["accounts"][0]["debit"] = "1.00"
+        ent.write_text(json.dumps(broken))
+        self.assertEqual(audit.main(args), 1)
+        self.assertEqual(json.loads(self.receipt.read_text())["result"], "FAIL")
 
     def test_post_then_read_back(self):
         backup, rep = self.ready()
-        res = poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup))
+        res = poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup), self.receipt)
         self.assertEqual(res["posted"], 11)
         self.assertTrue(res["readback"]["ok"])
 
     def test_second_run_posts_nothing(self):
         backup, rep = self.ready()
-        poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup))
+        poster.post(self.entries, self.ledger, self.approve(rep["batch_hash"], backup), self.receipt)
         rep2 = poster.dry_run(self.entries, self.ledger)
         self.assertEqual((rep2["to_post"], len(rep2["skipped"])), (0, 11))
-        res = poster.post(self.entries, self.ledger, self.approve(rep2["batch_hash"], backup))
+        res = poster.post(self.entries, self.ledger, self.approve(rep2["batch_hash"], backup), self.receipt)
         self.assertEqual(res["posted"], 0)
         self.assertEqual(len(self.ledger.read()["entries"]), 11)
 
@@ -127,7 +176,7 @@ class Gate(unittest.TestCase):
         rep = poster.dry_run(bad, self.ledger)
         self.assertTrue(rep["problems"])
         with self.assertRaises(poster.GateError):
-            poster.post(bad, self.ledger, self.approve(rep["batch_hash"], backup))
+            poster.post(bad, self.ledger, self.approve(rep["batch_hash"], backup), self.receipt)
         self.assertEqual(self.ledger.read()["entries"], [])
 
     def test_unknown_account_is_a_problem(self):

@@ -46,6 +46,7 @@ Nothing reaches the ledger without all of these, in order:
 `hooks/books_gate.py` enforces the mechanical part. A PreToolUse hook **denies**:
 
 - `books.poster post` or `lock` without `--approval FILE`, where the file exists, has `approved_by`, and names a backup file that exists; for `post` the approval's `batch_hash` must equal the dry run's.
+- `books.poster post` without the auditor's receipt (`audit.json` next to `--entries`, or `--audit FILE`) saying PASS for exactly the entries being posted. An audit that never ran, failed, or checked an earlier version of the entries is refused.
 - any `mcp__erp__insert_doc`, `submit_doc` or `cancel_doc` without an `approval` field that points to such a file.
 - a payee-rule change (approve, retire, update, delete, or insert an approved row) without the end-of-line marker `-- owner-approved:YYYY-MM-DD`. The marker sits at the **end** of the line because some database tools silently skip a statement that starts with a comment.
 - every `mcp__mail__send_message`. Books never e-mail; the owner sends.

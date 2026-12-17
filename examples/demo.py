@@ -54,6 +54,8 @@ def main() -> int:
     print("PASS" if not findings else "FAIL\n  " + "\n  ".join(findings))
     if findings:
         return 1
+    (work / "audit.json").write_text(json.dumps(audit.receipt(entries, findings)), encoding="utf-8")
+    print("  receipt audit.json: the poster checks it before it posts")
 
     say("4. Reconcile each account to the cent")
     for r in reconcile.reconcile(entries, load(SAMPLE / "balances_jan.json")):
@@ -66,9 +68,13 @@ def main() -> int:
     print(f"  backup {backup.name}; batch {report['batch_hash']}: {report['to_post']} to post, "
           f"debits {report['total_debit']} = credits {report['total_credit']}, problems {len(report['problems'])}")
 
-    say("6. Post without approval (refused)")
+    say("6. Post without an audit receipt, then without approval (both refused)")
     try:
-        poster.post(entries, ledger, work / "approval.json")
+        poster.post(entries, ledger, work / "approval.json", work / "not_audited.json")
+    except poster.GateError as exc:
+        print(f"  REFUSED: {exc}")
+    try:
+        poster.post(entries, ledger, work / "approval.json", work / "audit.json")
     except poster.GateError as exc:
         print(f"  REFUSED: {exc}")
 
@@ -76,7 +82,7 @@ def main() -> int:
     (work / "approval.json").write_text(json.dumps(
         {"batch_hash": report["batch_hash"], "backup": str(backup), "approved_by": "owner",
          "note": "demo: the owner approved this exact batch"}), encoding="utf-8")
-    res = poster.post(entries, ledger, work / "approval.json")
+    res = poster.post(entries, ledger, work / "approval.json", work / "audit.json")
     print(f"  posted {res['posted']}, skipped {res['skipped']}, read back ok: {res['readback']['ok']}")
 
     say("8. Run the same post again (idempotent by bank transaction id)")

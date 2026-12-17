@@ -5,6 +5,7 @@ Run from the repo root:
 
 All amounts, ids and names below are invented samples.
 """
+import importlib.util
 import json
 import subprocess
 import sys
@@ -13,6 +14,11 @@ import unittest
 from pathlib import Path
 
 HOOK = Path(__file__).resolve().parent.parent / "hooks" / "books_gate.py"
+ROOT = HOOK.parents[3]
+_spec = importlib.util.spec_from_file_location("books_gate", HOOK)
+books_gate = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(books_gate)
+entries_hash = books_gate.entries_hash
 MARK = "-- owner-approved:2026-01-05"
 
 
@@ -47,6 +53,13 @@ class GateCase(unittest.TestCase):
         self.dryrun.write_text(json.dumps({"batch_hash": "abc123"}), encoding="utf-8")
         self.approval = self.dir / "approval.json"
         self.write_approval()
+        self.receipt = self.dir / "audit.json"
+        self.write_receipt()
+
+    def write_receipt(self, **over):
+        data = {"result": "PASS", "entries_hash": entries_hash([]), "auditor": "books.audit"}
+        data.update(over)
+        self.receipt.write_text(json.dumps(data), encoding="utf-8")
 
     def write_approval(self, **over):
         data = {"batch_hash": "abc123", "backup": str(self.backup),
@@ -154,6 +167,36 @@ class PosterGate(GateCase):
     def test_lock_with_missing_backup_is_denied(self):
         self.backup.unlink()
         self.assertDenied(bash(self.lock_cmd()), "backup")
+
+
+class AuditReceiptGate(GateCase):
+    def test_post_without_receipt_is_denied(self):
+        self.assertDenied(bash(self.post_cmd(extra=f' --audit "{self.dir / "never_audited.json"}"')), "audit receipt")
+
+    def test_post_with_failed_audit_is_denied(self):
+        self.write_receipt(result="FAIL")
+        self.assertDenied(bash(self.post_cmd()), "PASS")
+
+    def test_post_after_entries_changed_is_denied(self):
+        self.entries.write_text(json.dumps([{"cheque_no": "SAMPLE-1", "accounts": []}]), encoding="utf-8")
+        self.assertDenied(bash(self.post_cmd()), "different entries")
+
+    def test_post_without_entries_flag_is_denied(self):
+        self.assertDenied(bash(f'python -m books.poster post --ledger ledger.json --approval "{self.approval}" --dryrun "{self.dryrun}"'), "--entries")
+
+    def test_post_with_explicit_audit_flag_is_allowed(self):
+        other = self.dir / "elsewhere"
+        other.mkdir()
+        moved = other / "receipt.json"
+        moved.write_text(self.receipt.read_text(encoding="utf-8"), encoding="utf-8")
+        self.write_receipt(result="FAIL")
+        self.assertAllowed(bash(self.post_cmd(extra=f' --audit "{moved}"')))
+
+    def test_hook_fingerprint_matches_the_poster(self):
+        sys.path.insert(0, str(ROOT))
+        from books import poster
+        sample = [{"cheque_no": "B", "x": 1}, {"cheque_no": "A", "y": [1, 2]}]
+        self.assertEqual(entries_hash(sample), poster.batch_hash(sample))
 
 
 class ErpGate(GateCase):

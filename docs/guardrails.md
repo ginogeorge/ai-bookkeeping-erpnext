@@ -11,6 +11,7 @@ The model doing the bookkeeping is the easy part. These rules are what make the 
 | Every line covered exactly once; amounts, dates and transfers recomputed from source | `books/audit.py` |
 | Reconcile to the cent; never plug | `books/reconcile.py` |
 | One writer; backup → dry run → owner's yes for this batch → post → read back | `books/poster.py`, `agents/books-ops/agents/poster.md` |
+| No post without the auditor's PASS receipt for these exact entries: an audit that never ran, failed, or checked an older version is refused (a seatbelt: a hand-written receipt is not detected) | `books/audit.py` writes `audit.json`; `poster._check_audit`, `hooks/books_gate.py` |
 | The approval names the backup and the exact batch hash | `poster._check_approval`, `hooks/books_gate.py` |
 | Idempotent by bank transaction id (`cheque_no`) | `engine.skip_posted` |
 | Conflicts are never posted | `engine.skip_posted`, `poster.post` |

@@ -9,7 +9,11 @@ What it denies
       names a JSON file that exists, has `approved_by`, and names a `backup`
       file that exists. For `post` the approval's `batch_hash` must also equal
       the `batch_hash` in the dry-run file (`--dryrun FILE`, else `dryrun.json`
-      next to the `--entries` file, else in the working directory).
+      next to the `--entries` file, else in the working directory). A `post` also
+      needs the auditor's receipt (`--audit FILE`, else `audit.json` next to the
+      `--entries` file) saying PASS, with an `entries_hash` equal to the hash of
+      the entries file being posted. An audit that never ran, failed, or checked
+      other entries is denied: silence must never look like a pass.
   (b) mcp__erp__insert_doc, submit_doc, cancel_doc: the tool input must carry an
       `approval` field that points to such a file (exists, `approved_by`, backup
       exists; if the input has a `dryrun` field the hashes must match too).
@@ -42,6 +46,7 @@ Limits: this is a seatbelt, not a vault. It reads the command text; it cannot
 see what a script does inside. Keep scripts that write to the ledger out of
 the agents' tool lists, and keep the agent `tools:` lists tight.
 """
+import hashlib
 import json
 import os
 import re
@@ -137,6 +142,29 @@ def check_approval(approval_ref, bases, need_hash_from=None):
     return bh
 
 
+def entries_hash(entries):
+    """Same fingerprint as books.poster.batch_hash and books.audit.entries_hash."""
+    canon = json.dumps(sorted(entries, key=lambda e: e["cheque_no"]), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canon.encode()).hexdigest()[:16]
+
+
+def check_audit(entries_path, receipt_path):
+    """The auditor's PASS receipt must exist and cover exactly these entries."""
+    if not receipt_path.is_file():
+        raise Deny(f"no audit receipt ({receipt_path.name}): run books.audit on these entries first")
+    rec = load_json(receipt_path)
+    if rec.get("result") != "PASS":
+        raise Deny("the audit receipt does not say PASS: fix the findings and audit again")
+    try:
+        with open(entries_path, "r", encoding="utf-8") as fh:
+            entries = json.load(fh)
+        actual = entries_hash(entries)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise Deny(f"cannot read the entries file to match the audit receipt: {type(exc).__name__}")
+    if rec.get("entries_hash") != actual:
+        raise Deny("the audit receipt is for different entries (they changed after the audit): audit again")
+
+
 def parse_poster_args(rest):
     try:
         toks = shlex.split(rest, posix=False)
@@ -180,6 +208,11 @@ def check_poster(command, bases):
                 dry = Path(bases[0]) / "dryrun.json"
             if not dry.is_file():
                 raise Deny(f"no dry-run file found ({dry.name}): run `books.poster dry-run` first")
+            if not flags.get("--entries"):
+                raise Deny("name the entries file with --entries, so the audit receipt can be matched to it")
+            entries = resolve(flags["--entries"], bases)
+            receipt = resolve(flags["--audit"], bases) if flags.get("--audit") else entries.parent / "audit.json"
+            check_audit(entries, receipt)
             check_approval(flags.get("--approval"), bases, need_hash_from=dry)
         else:
             check_approval(flags.get("--approval"), bases)
